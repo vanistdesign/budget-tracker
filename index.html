@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>💰 Budget Tracker</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f0f2f5;
+            padding: 16px;
+            padding-bottom: 100px;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .card h2 {
+            font-size: 18px;
+            color: #666;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        .card h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        /* ===== BALANCE ===== */
+        .balance {
+            font-size: 42px;
+            font-weight: 700;
+            color: #2e7d32;
+        }
+        .balance.negative {
+            color: #c62828;
+        }
+
+        /* ===== CATEGORY ITEMS ===== */
+        .category-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .category-item:last-child {
+            border-bottom: none;
+        }
+        .category-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .category-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .category-emoji {
+            font-size: 20px;
+            margin-right: 8px;
+        }
+        .category-spent {
+            font-size: 14px;
+            color: #666;
+        }
+        .category-remaining {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .category-remaining.over {
+            color: #c62828;
+        }
+        .category-remaining.under {
+            color: #2e7d32;
+        }
+
+        /* ===== PROGRESS BAR ===== */
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        .progress-fill.under {
+            background: #4caf50;
+        }
+        .progress-fill.warning {
+            background: #ff9800;
+        }
+        .progress-fill.over {
+            background: #c62828;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            background: #1565c0;
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn:active {
+            background: #0d47a1;
+            transform: scale(0.98);
+        }
+        .btn-danger {
+            background: #c62828;
+        }
+        .btn-danger:active {
+            background: #b71c1c;
+        }
+        .btn-secondary {
+            background: #757575;
+        }
+        .btn-secondary:active {
+            background: #616161;
+        }
+        .btn-success {
+            background: #2e7d32;
+        }
+        .btn-success:active {
+            background: #1b5e20;
+        }
+        .btn-small {
+            padding: 8px 14px;
+            font-size: 14px;
+            width: auto;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        /* ===== FORMS ===== */
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 10px;
+            background: white;
+        }
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #1565c0;
+        }
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin: 0;
+        }
+
+        /* ===== TRANSACTION LIST ===== */
+        .transaction {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .transaction:last-child {
+            border-bottom: none;
+        }
+        .transaction-info {
+            flex: 1;
+        }
+        .transaction-desc {
+            font-weight: 500;
+        }
+        .transaction-meta {
+            font-size: 12px;
+            color: #999;
+        }
+        .transaction-amount {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .transaction-amount.income {
+            color: #2e7d32;
+        }
+        .transaction-amount.expense {
+            color: #c62828;
+        }
+        .transaction-delete {
+            color: #c62828;
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 8px;
+        }
+
+        /* ===== MODAL (Popups) ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .modal.open {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .modal-header h2 {
+            font-size: 20px;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        /* ===== TABS ===== */
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            padding: 4px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            background: transparent;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 30px 20px;
+            color: #999;
+        }
+        .empty-state .emoji {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        /* ===== FLOATING ACTION BUTTON ===== */
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            background: #1565c0;
+            color: white;
+            border: none;
+            font-size: 32px;
+            box-shadow: 0 4px 12px rgba(21, 101, 192, 0.4);
+            cursor: pointer;
+            z-index: 100;
+            transition: transform 0.2s;
+        }
+        .fab:active {
+            transform: scale(0.9);
+        }
+
+        /* ===== UTILITY ===== */
+        .hidden {
+            display: none !important;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-16 {
+            margin-top: 16px;
+        }
+        .flex {
+            display: flex;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-sm {
+            font-size: 14px;
+            color: #666;
+        }
+        .text-xs {
+            font-size: 12px;
+            color: #999;
+        }
+        .emoji-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 6px;
+            margin: 8px 0;
+        }
+        .emoji-picker-grid button {
+            font-size: 28px;
+            padding: 8px;
+            border: 2px solid #eee;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .emoji-picker-grid button.selected {
+            border-color: #1565c0;
+            background: #e3f2fd;
+        }
+        .emoji-picker-grid button:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================ -->
+    <!-- APP CONTENT                                  -->
+    <!-- ============================================ -->
+
+    <div id="app">
+        <!-- Balance Card -->
+        <div class="card">
+            <h2>💰 Total Remaining</h2>
+            <div class="balance" id="totalBalance">$0.00</div>
+            <div class="text-sm mt-8" id="periodInfo">Loading...</div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar">
+            <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+            <button class="tab-btn" data-tab="categories">📂 Categories</button>
+            <button class="tab-btn" data-tab="transactions">📋 Transactions</button>
+        </div>
+
+        <!-- ===== DASHBOARD TAB ===== -->
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="card">
+                <h3>📈 Category Breakdown</h3>
+                <div id="categoryList">
+                    <div class="empty-state">
+                        <span class="emoji">📭</span>
+                        No categories yet. Add one!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CATEGORIES TAB ===== -->
+        <div class="tab-content" id="tab-categories">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3>📂 Your Categories</h3>
+                    <button class="btn btn-small btn-success" onclick="openModal('categoryModal')">+ Add</button>
+                </div>
+                <div id="categoryManageList">
+                    <div class="empty-state">
+                        <span class="emoji">📭</span>
+                        No categories yet.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TRANSACTIONS TAB ===== -->
+        <div class="tab-content" id="tab-transactions">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3>📋 Recent Transactions</h3>
+                    <button class="btn btn-small btn-success" onclick="openModal('transactionModal')">+ Add</button>
+                </div>
+                <div id="transactionList">
+                    <div class="empty-state">
+                        <span class="emoji">📭</span>
+                        No transactions yet.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- MODALS (Popups)                              -->
+    <!-- ============================================ -->
+
+    <!-- ===== ADD CATEGORY MODAL ===== -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ Add Category</h2>
+                <button class="modal-close" onclick="closeModal('categoryModal')">✕</button>
+            </div>
+            <form id="categoryForm" onsubmit="saveCategory(event)">
+                <label>Emoji</label>
+                <div class="emoji-picker-grid" id="emojiPicker">
+                    <button type="button" data-emoji="🛒">🛒</button>
+                    <button type="button" data-emoji="🏠">🏠</button>
+                    <button type="button" data-emoji="🍕">🍕</button>
+                    <button type="button" data-emoji="✈️">✈️</button>
+                    <button type="button" data-emoji="🚗">🚗</button>
+                    <button type="button" data-emoji="💡">💡</button>
+                    <button type="button" data-emoji="📱">📱</button>
+                    <button type="button" data-emoji="🎮">🎮</button>
+                    <button type="button" data-emoji="👕">👕</button>
+                    <button type="button" data-emoji="💊">💊</button>
+                    <button type="button" data-emoji="🎓">🎓</button>
+                    <button type="button" data-emoji="🎁">🎁</button>
+                    <button type="button" data-emoji="🍔">🍔</button>
+                    <button type="button" data-emoji="☕">☕</button>
+                    <button type="button" data-emoji="🍿">🍿</button>
+                    <button type="button" data-emoji="🎵">🎵</button>
+                </div>
+
+                <label>Category Name</label>
+                <input type="text" id="catName" placeholder="e.g., Groceries" required>
+
+                <label>Budget Amount ($)</label>
+                <input type="number" id="catBudget" placeholder="800" step="0.01" required>
+
+                <label>Period</label>
+                <select id="catPeriod">
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                </select>
+
+                <label>Reset Day</label>
+                <select id="catResetDay">
+                    <option value="1">1st of month</option>
+                    <option value="5">5th of month</option>
+                    <option value="10">10th of month</option>
+                    <option value="15">15th of month</option>
+                    <option value="20">20th of month</option>
+                    <option value="25">25th of month</option>
+                </select>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="catRollover" checked>
+                    <label for="catRollover" style="margin:0;">Rollover unused budget?</label>
+                </div>
+
+                <button type="submit" class="btn btn-success mt-16">💾 Save Category</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== ADD TRANSACTION MODAL ===== -->
+    <div class="modal" id="transactionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>➕ Add Transaction</h2>
+                <button class="modal-close" onclick="closeModal('transactionModal')">✕</button>
+            </div>
+            <form id="transactionForm" onsubmit="saveTransaction(event)">
+                <label>Category</label>
+                <select id="txCategory" required>
+                    <option value="">-- Select a category --</option>
+                </select>
+
+                <label>Date</label>
+                <input type="date" id="txDate" required>
+
+                <label>Amount ($)</label>
+                <input type="number" id="txAmount" placeholder="45.50" step="0.01" required>
+
+                <label>Description</label>
+                <input type="text" id="txDescription" placeholder="Weekly groceries" required>
+
+                <button type="submit" class="btn btn-success mt-16">💾 Save Transaction</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- JAVASCRIPT                                  -->
+    <!-- ============================================ -->
+
+    <script>
+        // ==========================================
+        // CONFIGURATION
+        // ==========================================
+
+        // 🔑 PASTE YOUR GOOGLE APPS SCRIPT URL HERE:
+        const API_URL = 'https://script.google.com/macros/s/AKfycbyBuVpBU7mR9IrnhvmXhkaAXYJxGCBS9hxOa3McWOnz9Knfl5BlgB0NpvGI-Dv8x6MV/exec'; // 👈 CHANGE THIS!
+
+        // 🔒 Admin password for deleting items:
+        const ADMIN_PASSWORD = 'budget123'; // 👈 CHANGE THIS!
+
+        // ==========================================
+        // STATE
+        // ==========================================
+        let categories = [];
+        let transactions = [];
+        let currentUser = localStorage.getItem('budgetUser') || '';
+        let selectedEmoji = '🛒';
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        async function init() {
+            // Ask for user name
+            if (!currentUser) {
+                currentUser = prompt("Enter your name (for tracking who added what):");
+                if (currentUser) {
+                    localStorage.setItem('budgetUser', currentUser);
+                } else {
+                    currentUser = 'Guest';
+                }
+            }
+
+            // Set today's date in transaction form
+            document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+
+            // Setup emoji picker
+            document.querySelectorAll('#emojiPicker button').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#emojiPicker button').forEach(b => b.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedEmoji = this.dataset.emoji;
+                });
+                // Select first emoji by default
+                if (btn === document.querySelector('#emojiPicker button:first-child')) {
+                    btn.classList.add('selected');
+                }
+            });
+
+            // Setup tab switching
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById('tab-' + this.dataset.tab).classList.add('active');
+                });
+            });
+
+            // Load data
+            await loadAllData();
+        }
+
+        // ==========================================
+        // LOAD DATA FROM GOOGLE SHEETS
+        // ==========================================
+        async function loadAllData() {
+            try {
+                await loadCategories();
+                await loadTransactions();
+                renderDashboard();
+                renderCategoryManagement();
+                renderTransactions();
+                populateCategoryDropdown();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                alert('❌ Failed to load data. Check your API URL and internet connection.');
+            }
+        }
+
+        async function loadCategories() {
+            const response = await fetch(API_URL + '?sheet=Categories');
+            if (!response.ok) throw new Error('Failed to load categories');
+            categories = await response.json();
+        }
+
+        async function loadTransactions() {
